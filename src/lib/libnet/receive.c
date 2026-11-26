@@ -42,67 +42,59 @@ signed char TCP_ReceiveToEnd(unsigned char handle, unsigned char bank, char* add
     got_bytes = 0;
     stopping = 0;
     while (!stopping) {
-        if (Net_Wait(NET_TCPEVT))
+        if (Net_Wait(handle, NET_TCPEVT))
             goto _fail;
-        if (_netmsg[3] == handle) {
-            TCP_Event(_netmsg, &net_stat);
-            _nsemaoff();
-            if (net_stat.status == TCP_CLOSING || net_stat.status == TCP_CLOSED) {
-                // TCP_CLOSED implies "read until exhausted, then close" - but if it
-                // arrives during a TCP_Receive cycle, we exhaust first and *then*
-                // encounter TCP_CLOSED with an outdated bytesrec. Some devices
-                // misbehave when asked to read from an empty RX, so trap this.
-                if (got_bytes)
-                    break;
-                stopping = 1;
-            }
-            if (net_stat.bytesrec) {
-                get_bytes = net_stat.bytesrec;
-                while (get_bytes) {
-                    if (TCP_Receive(handle, bank, ptr, ptrend - ptr, &trans_obj))
-                        goto _fail;
-                    if (maxlen) {
-                        ptr += trans_obj.transferred;
-                        *ptr = 0;
-                        if (ptr >= ptrend) {
-                            _neterr = ERR_TOOLARGE;
-                            goto _fail;
-                        }
-                    } else {
-                        if (!File_Write(fd, _symbank, _netpacket, trans_obj.transferred)) {
-                            _neterr = ERR_NETFILE;
-                            goto _fail;
-                        }
-                    }
-                    _safeadd((char*)&_tcp_progress, trans_obj.transferred);
-                    get_bytes = trans_obj.remaining;
-
-                    #ifdef _NETDEBUG
-                    strcpy(textbuf, " -> ");
-                    itoa(trans_obj.transferred, textbuf+strlen(textbuf), 10); strcat(textbuf, ",");
-                    itoa(trans_obj.remaining, textbuf+strlen(textbuf), 10); strcat(textbuf, "\r\n");
-                    Shell_Print(textbuf);
-                    #endif
-
-                    if (_tcp_abort) {
-                        _neterr = ERR_TRUNCATED;
-                        goto _fail;
-                    }
-                    got_bytes = 1;
-                }
-            }
-            if (_tcp_abort) {
-                _neterr = ERR_TRUNCATED;
-                goto _fail;
-            }
-            _nsemaon();
-        } else {
-            // not relevant to this socket, put back on queue
-            #ifdef NETDEBUG
-            msg_print("REQ: ");
-            #endif
-            Msg_Send(_netpid, _threadpid(), _netmsg);
+        TCP_Event(_netmsg, &net_stat);
+        _nsemaoff();
+        if (net_stat.status == TCP_CLOSING || net_stat.status == TCP_CLOSED) {
+            // TCP_CLOSED implies "read until exhausted, then close" - but if it
+            // arrives during a TCP_Receive cycle, we exhaust first and *then*
+            // encounter TCP_CLOSED with an outdated bytesrec. Some devices
+            // misbehave when asked to read from an empty RX, so trap this.
+            if (got_bytes)
+                break;
+            stopping = 1;
         }
+        if (net_stat.bytesrec) {
+            get_bytes = net_stat.bytesrec;
+            while (get_bytes) {
+                if (TCP_Receive(handle, bank, ptr, ptrend - ptr, &trans_obj))
+                    goto _fail;
+                if (maxlen) {
+                    ptr += trans_obj.transferred;
+                    *ptr = 0;
+                    if (ptr >= ptrend) {
+                        _neterr = ERR_TOOLARGE;
+                        goto _fail;
+                    }
+                } else {
+                    if (!File_Write(fd, _symbank, _netpacket, trans_obj.transferred)) {
+                        _neterr = ERR_NETFILE;
+                        goto _fail;
+                    }
+                }
+                _safeadd((char*)&_tcp_progress, trans_obj.transferred);
+                get_bytes = trans_obj.remaining;
+
+                #ifdef _NETDEBUG
+                strcpy(textbuf, " -> ");
+                itoa(trans_obj.transferred, textbuf+strlen(textbuf), 10); strcat(textbuf, ",");
+                itoa(trans_obj.remaining, textbuf+strlen(textbuf), 10); strcat(textbuf, "\r\n");
+                Shell_Print(textbuf);
+                #endif
+
+                if (_tcp_abort) {
+                    _neterr = ERR_TRUNCATED;
+                    goto _fail;
+                }
+                got_bytes = 1;
+            }
+        }
+        if (_tcp_abort) {
+            _neterr = ERR_TRUNCATED;
+            goto _fail;
+        }
+        _nsemaon();
     }
     _nsemaoff();
     _packsemaoff();

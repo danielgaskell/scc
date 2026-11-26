@@ -42,10 +42,10 @@ _strrchrfind:
 _strrchrnone:
 	ld hl,0
 	pop ix
-	pop iy
+	pop bc
 	ret
 _strrchrfound:
 	inc hl
 	pop ix
-	pop iy
+	pop bc
 	ret

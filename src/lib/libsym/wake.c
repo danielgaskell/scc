@@ -12,7 +12,8 @@ void _wake_thread(void) {
         --_wake_counter;
         if (_wake_counter == 0) {
             _wake_counter = _wake_cycles;
-            Msg_Send(_wake_pid, _wake_pid, _wake_env);
+            while (Msg_Receive(_wake_pid, _timer_wake, _wake_env) & 1); // drain the queue first, for safety
+            Msg_Send(_timer_wake, _wake_pid, _wake_env);
         }
         Idle();
     }

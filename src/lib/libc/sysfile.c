@@ -92,7 +92,7 @@ unsigned char File_ReadLine(unsigned char id, unsigned char bank, char* addr) {
     _symmsg[6] = bank;
     *((char**)(_symmsg + 8)) = addr;
     if (File_Command() == 0) {
-        result = _symmsg[6];
+        result = _symmsg[4];
         _msemaoff();
         return result;
     }

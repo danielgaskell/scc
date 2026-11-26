@@ -14,12 +14,12 @@ signed char TCP_Close(unsigned char handle) {
     #ifdef _NETDEBUG
     Shell_Print("[TCP_Close]\r\n");
     #endif
-    Net_SkipMsg(handle); // flush remaining messages pertaining to this handle
     _nsemaon();
     _netmsg[0] = 17;
     _netmsg[3] = handle;
     result = Net_SCommand();
     _nsemaoff();
+    Net_SkipMsg(handle); // flush remaining messages pertaining to this handle
     #ifdef _NETDEBUG
     Shell_Print("[done]\r\n");
     #endif
@@ -31,39 +31,40 @@ signed char TCP_OpenWait(signed char handle) {
     #ifdef _NETDEBUG
     Shell_Print("[TCP_OpenWait]\r\n");
     #endif
-    while (!Net_Wait(NET_TCPEVT)) {
-        if (_netmsg[3] == handle) {
-            status = _netmsg[8] & 0x1F;
-            if (status == TCP_OPENED || status == TCP_BUSY) {
-                // connection stayed open
+    while (!Net_Wait(handle, NET_TCPEVT)) {
+        status = _netmsg[8] & 0x1F;
+        if (status == TCP_OPENED || status == TCP_BUSY) {
+            // connection stayed open
+            if (*((unsigned short*)(_netmsg + 4))) {
+                // ...and immediately received data; requeue this as the data alert
+                #ifdef _NETDEBUG
+                msg_print("REQ: ");
+                #endif
+                Msg_Send(_netpid, _threadpid(), _netmsg);
+            }
+            _nsemaoff();
+            #ifdef _NETDEBUG
+            Shell_Print("[done]\r\n");
+            #endif
+            return handle;
+        } else if (status == TCP_CLOSING || status == TCP_CLOSED) {
+            // connection immediately closed...
+            if (*((unsigned short*)(_netmsg + 4))) {
+                // ...but received data first; treat as open, but requeue this as the close alert
+                #ifdef _NETDEBUG
+                msg_print("REQ: ");
+                #endif
+                Msg_Send(_netpid, _threadpid(), _netmsg);
                 _nsemaoff();
                 #ifdef _NETDEBUG
                 Shell_Print("[done]\r\n");
                 #endif
                 return handle;
-            } else if (status == TCP_CLOSING || status == TCP_CLOSED) {
-                // connection immediately closed...
-                if (*((unsigned short*)(_netmsg + 4))) {
-                    // ...but received data first; treat as open, but requeue this as the close alert
-                    #ifdef _NETDEBUG
-                    msg_print("REQ: ");
-                    #endif
-                    Msg_Send(_netpid, _threadpid(), _netmsg);
-                    _nsemaoff();
-                    #ifdef _NETDEBUG
-                    Shell_Print("[done]\r\n");
-                    #endif
-                    return handle;
-                } else {
-                    // ...with no data; treat as a rejected connection
-                    break;
-                }
+            } else {
+                // ...with no data; treat as a rejected connection
+                break;
             }
         }
-        #ifdef _NETDEBUG
-        msg_print("REQ: ");
-        #endif
-        Msg_Send(_netpid, _threadpid(), _netmsg); // not relevant, put back on queue
     }
     _nsemaoff();
     TCP_Close(handle);
@@ -209,7 +210,7 @@ signed char TCP_Send(unsigned char handle, unsigned char bank, char* addr, unsig
         transferred = *((unsigned short*)(_netmsg + 4));
         addr += transferred;
         len -= transferred;
-        *(unsigned short*)_tcp_progress += transferred;
+        *(unsigned short*)&_tcp_progress += transferred;
         if (len <= 0)
             break;
         if (_tcp_abort) {

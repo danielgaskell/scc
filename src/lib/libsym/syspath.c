@@ -8,7 +8,7 @@ char* Sys_Path(void) {
     Sys_GetConfig(_syspath, 0, 32);
     i = strlen(_syspath) - 1;
     if (_syspath[i] == '/') {
-        _syspath[i] == '\\';
+        _syspath[i] = '\\';
     } else if (_syspath[i] != '\\') {
         _syspath[i++] = '\\';
         _syspath[i] = 0;

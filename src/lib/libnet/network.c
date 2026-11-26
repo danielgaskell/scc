@@ -38,7 +38,7 @@ signed char Net_Init(void) {
     return -1;
 }
 
-unsigned char Net_Wait(unsigned char id) {
+unsigned char Net_Wait(signed char handle, unsigned char id) {
     unsigned short counter = Sys_Counter16() + _nettimeout;
     unsigned char recycle = 0;
     while (1) {
@@ -47,10 +47,12 @@ unsigned char Net_Wait(unsigned char id) {
             msg_print("REC: ");
             #endif
             if (_netmsg[0] == id) {
-                _neterr = 0;
-                if (_netmsg[2] & 0x01)
-                    _neterr = _netmsg[3];
-                return _neterr;
+                if (handle == -1 || _netmsg[3] == handle) {
+                    _neterr = 0;
+                    if (_netmsg[2] & 0x01)
+                        _neterr = _netmsg[3];
+                    return _neterr;
+                }
             }
             #ifdef _NETDEBUG
             msg_print("REQ: ");
@@ -80,7 +82,7 @@ unsigned char Net_Command(void) {
         return ERR_OFFLINE;
     }
     while (Msg_Send(_threadpid(), _netpid, _netmsg) == 0) Idle();
-    return Net_Wait(id);
+    return Net_Wait(-1, id);
 }
 
 signed char Net_SCommand(void) {

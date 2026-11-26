@@ -7,7 +7,7 @@ char* Dir_PathAdd(char* path, char* addition, char* dest) {
     char* ptr2;
 
     // set root
-    if (addition[0] == '\\' || addition[1] == '/') {
+    if (addition[0] == '\\' || addition[0] == '/') {
         // addition is a complete path (without drive)
         dest[0] = _argv[0][0];
         dest[1] = 0;

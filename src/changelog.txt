@@ -40,7 +40,7 @@ v1.2
 @ Fixed Mouse_X() returning Y value
 @ Fixed digit order in atof()
 @ Fixed Timer_Add() returning wrong ID
-@ Fixed return values of memset(), memcpy(), memmove()
+@ Fixed return values of memset(), memcpy(), memmove(), File_ReadLine()
 @ Fixed rare semaphore clash while multithreading
 @ Simplified FRAME_XOR property
 @ Moved atof() from libm to stdlib
