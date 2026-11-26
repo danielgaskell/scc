@@ -6,10 +6,12 @@ _acoshf:
 	ld hl,2
 	add hl,sp
 	ld bc,__floatd
+	push ix
 	call f32acosh
 	ld hl,(__floatd+2)
 	ld (__hireg),hl
 	ld hl,(__floatd+0)
+	pop ix
 	ret
 
 ; Adapted from z80float by Zeda Thomas (Apache license).

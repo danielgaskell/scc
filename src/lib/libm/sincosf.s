@@ -6,10 +6,12 @@ _cosf:
 	ld hl,2
 	add hl,sp
 	ld bc,__floatd
+	push ix
 	call f32cos
 	ld hl,(__floatd+2)
 	ld (__hireg),hl
 	ld hl,(__floatd+0)
+	pop ix
 	ret
 
 .export _sinf
@@ -17,10 +19,12 @@ _sinf:
 	ld hl,2
 	add hl,sp
 	ld bc,__floatd
+	push ix
 	call f32sin
 	ld hl,(__floatd+2)
 	ld (__hireg),hl
 	ld hl,(__floatd+0)
+	pop ix
 	ret
 
 ; Adapted from z80float by Zeda Thomas (Apache license).

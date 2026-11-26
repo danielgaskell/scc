@@ -19,7 +19,10 @@ EXT_FMT_MIN_ENG:
 
 .export __fnum
 __fnum:
-	ld ix,0
+	push bc
+	push ix
+	push iy
+	ld ix,6
 	add ix,sp
 	ld a,(ix+8)
 	ld (EXT_FMT_LEN),a
@@ -48,6 +51,9 @@ fnumend:
 	ld bc,fnumbuf
 	call f32toa
 	ld hl,fnumbuf
+	pop iy
+	pop ix
+	pop bc
 	ret
 
 ; Set a hard upper limit to the number of digits used

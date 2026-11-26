@@ -11,11 +11,13 @@ __mulf:
 	ld hl,2
 	add hl,sp
 	push bc
+	push ix
 	ld bc,__floatd
 	call f32mul
 	ld hl,(__floatd+2)
 	ld (__hireg),hl
 	ld hl,(__floatd+0)
+	pop ix
 	pop bc
 	ret
 
